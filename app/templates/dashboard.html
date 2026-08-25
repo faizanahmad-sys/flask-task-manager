@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>My Tasks</h3>
+    <a href="{{ url_for('main.new_task') }}" class="btn btn-primary">+ New Task</a>
+</div>
+
+<form method="GET" class="row g-2 mb-4">
+    <div class="col-auto">
+        <select name="status" class="form-select" onchange="this.form.submit()">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+            <option value="done" {% if status_filter == 'done' %}selected{% endif %}>Done</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <select name="priority" class="form-select" onchange="this.form.submit()">
+            <option value="all" {% if priority_filter == 'all' %}selected{% endif %}>All Priority</option>
+            <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+            <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+        </select>
+    </div>
+</form>
+
+{% if tasks %}
+<div class="row row-cols-1 row-cols-md-2 g-3">
+    {% for task in tasks %}
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h5 class="card-title">{{ task.title }}</h5>
+                    <span class="badge bg-{{ 'danger' if task.priority == 'high' else 'warning' if task.priority == 'medium' else 'secondary' }}">
+                        {{ task.priority }}
+                    </span>
+                </div>
+                <p class="card-text text-muted">{{ task.description or "No description" }}</p>
+                {% if task.due_date %}
+                    <p class="small text-muted">Due: {{ task.due_date.strftime('%d %b, %Y') }}</p>
+                {% endif %}
+                <span class="badge bg-{{ 'success' if task.status == 'done' else 'info' if task.status == 'in_progress' else 'secondary' }} mb-2">
+                    {{ task.status.replace('_', ' ') }}
+                </span>
+            </div>
+            <div class="card-footer bg-white d-flex justify-content-between">
+                <div class="btn-group btn-group-sm">
+                    {% if task.status != 'pending' %}
+                    <form method="POST" action="{{ url_for('main.update_status', task_id=task.id, new_status='pending') }}">
+                        <button class="btn btn-outline-secondary btn-sm">Pending</button>
+                    </form>
+                    {% endif %}
+                    {% if task.status != 'in_progress' %}
+                    <form method="POST" action="{{ url_for('main.update_status', task_id=task.id, new_status='in_progress') }}">
+                        <button class="btn btn-outline-info btn-sm">In Progress</button>
+                    </form>
+                    {% endif %}
+                    {% if task.status != 'done' %}
+                    <form method="POST" action="{{ url_for('main.update_status', task_id=task.id, new_status='done') }}">
+                        <button class="btn btn-outline-success btn-sm">Done</button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div>
+                    <a href="{{ url_for('main.edit_task', task_id=task.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                    <form method="POST" action="{{ url_for('main.delete_task', task_id=task.id) }}" class="d-inline" onsubmit="return confirm('Delete this task?');">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-muted text-center mt-5">No tasks found. Create your first task!</p>
+{% endif %}
+{% endblock %}
